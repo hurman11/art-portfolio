@@ -1,179 +1,157 @@
 "use client";
 
-import { useEffect, useState, type ReactElement, type SVGProps } from "react";
-import Link from "next/link";
-import { AnimatePresence, motion } from "framer-motion";
-import ThemeToggle from "./ThemeToggle";
+import { useState, type ReactElement } from 'react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { ArrowUpRight, Menu, X } from 'lucide-react';
 
-function Menu(props: SVGProps<SVGSVGElement>): ReactElement {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      {...props}
-    >
-      <line x1="4" x2="20" y1="12" y2="12" />
-      <line x1="4" x2="20" y1="6" y2="6" />
-      <line x1="4" x2="20" y1="18" y2="18" />
-    </svg>
-  );
-}
-
-function Terminal(props: SVGProps<SVGSVGElement>): ReactElement {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      {...props}
-    >
-      <polyline points="4 17 10 11 4 5" />
-      <line x1="12" x2="20" y1="19" y2="19" />
-    </svg>
-  );
-}
-
-function X(props: SVGProps<SVGSVGElement>): ReactElement {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      {...props}
-    >
-      <path d="M18 6 6 18" />
-      <path d="m6 6 12 12" />
-    </svg>
-  );
-}
-
-interface NavLink {
+interface NavItem {
   label: string;
   href: string;
+  isPublish?: boolean;
 }
 
-const NAV_LINKS: readonly NavLink[] = [
-  { label: "Projects", href: "#projects" },
-  { label: "About", href: "#about" },
-  { label: "Contact", href: "#contact" },
+const NAV_ITEMS: readonly NavItem[] = [
+  { label: 'Gallery', href: '/' },
+  { label: 'Ship / Publish', href: '/publish', isPublish: true },
 ];
 
-export default function Navbar(): ReactElement {
-  const [isScrolled, setIsScrolled] = useState<boolean>(false);
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState<boolean>(false);
+function isActiveRoute(pathname: string, href: string): boolean {
+  if (href === '/') {
+    return pathname === '/';
+  }
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
 
-  useEffect(() => {
-    const handleScroll = (): void => {
-      setIsScrolled(window.scrollY > 16);
-    };
+export function Navbar(): ReactElement {
+  const pathname = usePathname() ?? '/';
+  const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
 
-    handleScroll();
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return (): void => {
-      window.removeEventListener("scroll", handleScroll);
-    };
-  }, []);
+  const toggleMobileMenu = (): void => {
+    setMobileMenuOpen((prev) => !prev);
+  };
 
   const closeMobileMenu = (): void => {
-    setIsMobileMenuOpen(false);
+    setMobileMenuOpen(false);
   };
 
   return (
-    <header
-      className={`sticky top-0 z-50 w-full transition-colors duration-200 ${
-        isScrolled
-          ? "border-b border-neutral-200/80 bg-white/80 backdrop-blur-md dark:border-neutral-800/80 dark:bg-neutral-950/80"
-          : "border-b border-transparent bg-transparent"
-      }`}
-    >
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-50 w-full border-b border-stone-200/80 bg-stone-50/90 backdrop-blur-md">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <Link
           href="/"
           onClick={closeMobileMenu}
-          className="group flex items-center gap-2 text-sm font-semibold tracking-tight text-neutral-900 transition-colors hover:text-emerald-600 dark:text-neutral-100 dark:hover:text-emerald-400"
+          className="group flex items-baseline gap-2.5 text-stone-900 transition-opacity hover:opacity-80"
         >
-          <span className="flex h-8 w-8 items-center justify-center rounded-md border border-neutral-200 bg-neutral-100 transition-colors group-hover:border-emerald-500/50 dark:border-neutral-800 dark:bg-neutral-900">
-            <Terminal className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+          <span className="font-serif text-lg font-medium tracking-tight sm:text-xl">
+            art-portfolio
           </span>
-          <span className="font-mono">art.dev</span>
+          <span className="hidden text-[11px] font-medium uppercase tracking-[0.2em] text-stone-400 sm:inline">
+            Curated Works
+          </span>
         </Link>
 
         <nav aria-label="Primary navigation" className="hidden items-center gap-8 md:flex">
-          <ul className="flex items-center gap-6">
-            {NAV_LINKS.map((item) => (
-              <li key={item.href}>
+          {NAV_ITEMS.map((item) => {
+            const active = isActiveRoute(pathname, item.href);
+
+            if (item.isPublish) {
+              return (
                 <Link
+                  key={item.href}
                   href={item.href}
-                  className="text-sm font-medium text-neutral-600 transition-colors hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-neutral-50"
+                  aria-current={active ? 'page' : undefined}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-medium uppercase tracking-[0.14em] transition-all ${
+                    active
+                      ? 'border-stone-900 bg-stone-900 text-stone-50 shadow-sm'
+                      : 'border-stone-300 bg-white text-stone-800 hover:border-stone-900 hover:bg-stone-900 hover:text-stone-50'
+                  }`}
                 >
-                  {item.label}
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      active ? 'bg-emerald-400' : 'bg-amber-500'
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <span>{item.label}</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </Link>
-              </li>
-            ))}
-          </ul>
-          <div className="h-4 w-px bg-neutral-200 dark:bg-neutral-800" />
-          <ThemeToggle />
+              );
+            }
+
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active ? 'page' : undefined}
+                className={`relative py-1 text-xs font-medium uppercase tracking-[0.16em] transition-colors ${
+                  active
+                    ? 'text-stone-900'
+                    : 'text-stone-500 hover:text-stone-900'
+                }`}
+              >
+                {item.label}
+                {active ? (
+                  <span
+                    className="absolute inset-x-0 -bottom-[21px] h-px bg-stone-900"
+                    aria-hidden="true"
+                  />
+                ) : null}
+              </Link>
+            );
+          })}
         </nav>
 
-        <div className="flex items-center gap-2 md:hidden">
-          <ThemeToggle />
-          <button
-            type="button"
-            onClick={(): void => setIsMobileMenuOpen((prev) => !prev)}
-            aria-label={isMobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
-            aria-expanded={isMobileMenuOpen}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-neutral-200 bg-white text-neutral-700 transition-colors hover:bg-neutral-100 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800"
-          >
-            {isMobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={toggleMobileMenu}
+          aria-expanded={mobileMenuOpen}
+          aria-controls="mobile-navigation"
+          aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+          className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-stone-200 bg-white text-stone-700 transition-colors hover:bg-stone-100 hover:text-stone-900 md:hidden"
+        >
+          {mobileMenuOpen ? (
+            <X className="h-5 w-5" aria-hidden="true" />
+          ) : (
+            <Menu className="h-5 w-5" aria-hidden="true" />
+          )}
+        </button>
       </div>
 
-      <AnimatePresence>
-        {isMobileMenuOpen && (
-          <motion.nav
-            aria-label="Mobile navigation"
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.2, ease: "easeInOut" }}
-            className="overflow-hidden border-b border-neutral-200 bg-white/95 backdrop-blur-md dark:border-neutral-800 dark:bg-neutral-950/95 md:hidden"
-          >
-            <ul className="flex flex-col gap-1 px-4 py-3 sm:px-6">
-              {NAV_LINKS.map((item) => (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    onClick={closeMobileMenu}
-                    className="block rounded-md px-3 py-2 text-sm font-medium text-neutral-700 transition-colors hover:bg-neutral-100 hover:text-neutral-950 dark:text-neutral-300 dark:hover:bg-neutral-900 dark:hover:text-neutral-50"
-                  >
-                    {item.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </motion.nav>
-        )}
-      </AnimatePresence>
+      {mobileMenuOpen ? (
+        <nav
+          id="mobile-navigation"
+          aria-label="Mobile navigation"
+          className="border-t border-stone-200 bg-stone-50 px-4 py-4 md:hidden"
+        >
+          <div className="flex flex-col gap-2">
+            {NAV_ITEMS.map((item) => {
+              const active = isActiveRoute(pathname, item.href);
+
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={closeMobileMenu}
+                  aria-current={active ? 'page' : undefined}
+                  className={`flex items-center justify-between rounded-lg px-3.5 py-2.5 text-xs font-medium uppercase tracking-[0.16em] transition-colors ${
+                    active
+                      ? 'bg-stone-900 text-stone-50'
+                      : 'text-stone-700 hover:bg-stone-200/70 hover:text-stone-900'
+                  }`}
+                >
+                  <span>{item.label}</span>
+                  {item.isPublish ? (
+                    <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                  ) : null}
+                </Link>
+              );
+            })}
+          </div>
+        </nav>
+      ) : null}
     </header>
   );
 }
+
+export default Navbar;
